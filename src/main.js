@@ -1,3 +1,4 @@
+import { fetchGemini, GeminiRateLimitError } from "./gemini.js";
 import "./style.css";
 import { ALL_ITEMS, SCORE_CATEGORIES, SCALE_FACTOR, evaluateHorse, getRankedEvaluations } from "./scoring.js";
 import { buildFormationTicket, estimateTrioOdds } from "./ticket.js";
@@ -172,30 +173,6 @@ function extractJsonFromText(text) {
   return JSON.parse(cleaned.slice(start, end + 1));
 }
 
-async function fetchWithBackoff(url, options, maxRetries = 3) {
-  const delays = [1000, 2000, 4000];
-  let lastErr = null;
-  for (let attempt = 0; attempt <= maxRetries; attempt++) {
-    try {
-      const res = await fetch(url, options);
-      if (res.ok) return res;
-      if (res.status === 429 || res.status >= 500) {
-        lastErr = new Error(`HTTP ${res.status}`);
-      } else {
-        const errBody = await res.text().catch(() => "");
-        throw new Error(`APIエラー (${res.status}): ${errBody.slice(0, 120)}`);
-      }
-    } catch (err) {
-      if (err.name === "AbortError") throw err;
-      lastErr = err;
-    }
-    if (attempt < maxRetries) {
-      await new Promise(resolve => setTimeout(resolve, delays[attempt]));
-    }
-  }
-  throw lastErr || new Error("通信に失敗しました。");
-}
-
 /**
  * 指定した「日付・開催地・レース番号」のJRA実レースをGoogle検索で調べ、
  * ご提示の競馬理論（比例配分前の基本89点19項目・欠損はnull・採点外コメント＆定性理論）で評価を作成
@@ -296,7 +273,7 @@ async function searchAndPredictRace(dateIso, course, raceNum) {
   };
 
   try {
-    const response = await fetchWithBackoff(apiUrl, {
+    const response = await fetchGemini(apiUrl, {
       method: "POST",
       headers: { "Content-Type": "application/json", "x-goog-api-key": settings.apiKey },
       body: JSON.stringify(payload),
@@ -427,23 +404,27 @@ async function searchAndPredictRace(dateIso, course, raceNum) {
       showToast("検索をキャンセルしました");
       return;
     }
+    if (err instanceof GeminiRateLimitError) {
+      openNotFoundModal(dateIso, course, raceNum, err.message, true);
+      return;
+    }
     openNotFoundModal(dateIso, course, raceNum, `取得中にエラーが発生しました（${err.message}）。もう一度試すか、手動作成を利用してください。`);
   } finally {
     activeAbortController = null;
   }
 }
 
-function openNotFoundModal(dateIso, course, raceNum, reason) {
+function openNotFoundModal(dateIso, course, raceNum, reason, rateLimited = false) {
   const label = `${formatDateShort(dateIso)} ${course}${raceNum}R`;
-  openModal(`出馬表を取得できませんでした`, `
+  openModal(rateLimited ? "Gemini API の利用制限" : "出馬表を取得できませんでした", `
     <div class="space-y-3">
       <div class="bg-amber-50 border border-amber-200 rounded-xl p-2.5">
         <div class="text-[11px] font-black text-amber-900">${escapeHtml(label)}</div>
         <p class="text-[11px] text-amber-800 mt-1 leading-relaxed">${escapeHtml(reason)}</p>
       </div>
-      <p class="text-[10px] text-slate-500 leading-relaxed">
+      ${rateLimited ? `<a href="https://aistudio.google.com/usage?tab=rate-limit" target="_blank" rel="noopener noreferrer" class="block text-xs font-bold text-emerald-700 underline">Google AI Studio で利用上限を見る</a>` : `<p class="text-[10px] text-slate-500 leading-relaxed">
         ※ ご提示の理論ルール（データが無い項目を推測で埋めない）に従い、存在しない開催や未発表の出馬表は架空生成していません。
-      </p>
+      </p>`}
       <div class="grid grid-cols-2 gap-2">
         <button id="btn-retry-pick" type="button" class="py-2.5 rounded-xl bg-slate-100 text-slate-800 text-xs font-bold">条件を選び直す</button>
         <button id="btn-create-manual-race" type="button" class="py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-extrabold">手動で出馬表作成</button>
