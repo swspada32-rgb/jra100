@@ -1,0 +1,17 @@
+{
+  "name": "JRA独立100点評価＆三連複1-3-7予想",
+  "short_name": "JRA100点",
+  "description": "人気を見ずに19項目100点で独立評価し、三連複1-3-7フォーメーションと見送り判定を出す個人用アプリ",
+  "lang": "ja",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0f172a",
+  "theme_color": "#0f172a",
+  "icons": [
+    { "src": "./icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "./icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "./icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

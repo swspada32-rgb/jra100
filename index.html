@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>JRA独立100点評価＆三連複1-3-7予想アプリ</title>
+  <!-- PWA（ホーム画面に追加）設定 -->
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="JRA100点" />
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
+  <!-- フォント設定（Inter + 日本語ゴシック） -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet" />
+</head>
+<body class="bg-slate-900 text-slate-900 flex justify-center items-center select-none">
+
+  <!-- iPhone前提の1画面完結シェル（縦スクロールなし） -->
+  <div id="app-shell" class="w-full max-w-[430px] bg-slate-100 flex flex-col overflow-hidden shadow-2xl relative sm:rounded-3xl sm:my-2">
+
+    <!-- 1. トップヘッダー（選択中レース表示・登録済み切替・理論ルール確認） -->
+    <header id="app-header" class="bg-slate-900 text-white px-3.5 py-2 flex items-center justify-between shrink-0">
+      <button id="btn-quick-race-picker" type="button" class="min-w-0 flex-1 pr-2 text-left active:opacity-80 transition">
+        <div class="flex items-center gap-1.5">
+          <span class="text-[10px] font-bold tracking-wider px-1.5 py-0.5 rounded bg-emerald-600 text-white shrink-0">JRA中央</span>
+          <span id="header-race-meta" class="text-[11px] text-slate-300 truncate">読み込み中...</span>
+        </div>
+        <div class="flex items-center gap-1 mt-0.5">
+          <h1 id="header-race-title" class="text-sm font-bold truncate leading-tight">中央競馬予想アプリ</h1>
+          <span class="text-[10px] text-emerald-300 shrink-0">▾</span>
+        </div>
+      </button>
+      <div class="flex items-center gap-1.5 shrink-0">
+        <span id="header-status-badge" class="text-[10px] font-bold px-2 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">確定済</span>
+        <button id="btn-open-settings" type="button" aria-label="設定" class="w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 active:scale-95 flex items-center justify-center text-xs border border-slate-700">⚙️</button>
+        <button id="btn-open-theory" type="button" aria-label="理論ルールを確認" class="w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 active:scale-95 flex items-center justify-center text-xs font-bold text-slate-200 border border-slate-700">
+          ？
+        </button>
+      </div>
+    </header>
+
+    <!-- 2. ページ送りコントロールバー（前へ／ページ表示／次へ） -->
+    <div id="pager-bar" class="bg-white border-b border-slate-200 px-3 py-1.5 flex items-center justify-between gap-2 shrink-0">
+      <button id="btn-prev-page" type="button" class="px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-extrabold active:bg-slate-200 disabled:opacity-35 disabled:pointer-events-none transition shrink-0">
+        ◀ 前へ
+      </button>
+      <div class="min-w-0 flex-1 text-center">
+        <div id="pager-label" class="text-[11px] font-extrabold text-slate-800 truncate">レース指定</div>
+        <div id="pager-dots" class="flex items-center justify-center gap-1 mt-0.5"></div>
+      </div>
+      <button id="btn-next-page" type="button" class="px-3 py-1.5 rounded-xl bg-slate-900 text-white text-xs font-extrabold active:bg-slate-700 disabled:opacity-35 disabled:pointer-events-none transition shrink-0">
+        次へ ▶
+      </button>
+    </div>
+
+    <!-- 3. メイン表示エリア（1画面固定・縦スクロール禁止・左右スワイプ対応） -->
+    <main id="stage-container" class="flex-1 min-h-0 p-2 overflow-hidden flex flex-col">
+      <!-- JavaScriptで各タブ・各ページを1画面に収まるように描画 -->
+    </main>
+
+    <!-- 4. ボトム4タブナビ（レース／予想／買い目／終わった分） -->
+    <nav id="bottom-nav" class="bg-white border-t border-slate-200 px-2 pt-1.5 pb-2 grid grid-cols-4 gap-1 shrink-0" aria-label="メインタブ">
+      <button data-tab="races" type="button" class="tab-btn flex flex-col items-center justify-center py-1.5 rounded-xl transition">
+        <span class="text-base leading-none">🏇</span>
+        <span class="text-[10px] font-extrabold mt-0.5">レース</span>
+      </button>
+      <button data-tab="predict" type="button" class="tab-btn flex flex-col items-center justify-center py-1.5 rounded-xl transition">
+        <span class="text-base leading-none">📊</span>
+        <span class="text-[10px] font-extrabold mt-0.5">予想</span>
+      </button>
+      <button data-tab="ticket" type="button" class="tab-btn flex flex-col items-center justify-center py-1.5 rounded-xl transition">
+        <span class="text-base leading-none">🎫</span>
+        <span class="text-[10px] font-extrabold mt-0.5">買い目</span>
+      </button>
+      <button data-tab="finished" type="button" class="tab-btn flex flex-col items-center justify-center py-1.5 rounded-xl transition">
+        <span class="text-base leading-none">🏁</span>
+        <span class="text-[10px] font-extrabold mt-0.5">終わった分</span>
+      </button>
+    </nav>
+
+    <!-- 5. 汎用モーダル（alert/confirm代替・理論確認・取得済み一覧・人気入力など） -->
+    <div id="app-modal" class="hidden absolute inset-0 z-50 bg-slate-950/60 backdrop-blur-[1px] flex items-end sm:items-center justify-center p-3">
+      <div class="w-full max-w-[400px] bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[84%]">
+        <div class="px-4 py-3 bg-slate-900 text-white flex items-center justify-between shrink-0">
+          <h2 id="modal-title" class="text-xs font-extrabold truncate pr-2">確認</h2>
+          <button id="btn-close-modal" type="button" class="w-7 h-7 rounded-full bg-slate-800 text-slate-200 text-xs font-bold flex items-center justify-center active:bg-slate-700">✕</button>
+        </div>
+        <div id="modal-body" class="p-3.5 text-xs text-slate-700 overflow-y-auto"></div>
+      </div>
+    </div>
+
+    <!-- 6. 検索・予想生成中オーバーレイ -->
+    <div id="loading-overlay" class="hidden absolute inset-0 z-40 bg-slate-950/75 backdrop-blur-xs flex items-center justify-center p-5">
+      <div class="w-full max-w-[340px] bg-white rounded-2xl p-5 shadow-2xl text-center space-y-3">
+        <div class="w-11 h-11 rounded-full border-4 border-emerald-100 border-t-emerald-600 spinner mx-auto"></div>
+        <div>
+          <div id="loading-target" class="text-sm font-black text-slate-900">レース検索中...</div>
+          <p id="loading-step" class="text-[11px] text-slate-600 mt-1 leading-relaxed">
+            JRA中央競馬の出馬表を検索し、ご提示の理論で100点独立評価を作成しています...
+          </p>
+        </div>
+        <div class="bg-slate-50 rounded-xl p-2 text-[10px] text-slate-500 border border-slate-100">
+          人気・オッズを見ずにA〜Eの19項目（比例配分）を評価中。確認できない項目は推測せず「確認できない」にします。
+        </div>
+        <button id="btn-cancel-loading" type="button" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-600 text-[11px] font-bold active:bg-slate-200">キャンセル</button>
+      </div>
+    </div>
+
+    <div id="pwa-update" role="status" hidden class="absolute top-[max(3.5rem,calc(env(safe-area-inset-top)+2.75rem))] left-1/2 -translate-x-1/2 z-50 rounded-xl bg-slate-900 px-4 py-2 text-center text-xs font-bold text-white shadow-lg whitespace-nowrap">
+      更新があります <button id="pwa-reload" type="button" class="ml-2 rounded-lg bg-emerald-600 px-2 py-1">再読み込み</button>
+    </div>
+
+    <!-- 7. トースト通知 -->
+    <div id="app-toast" class="pointer-events-none opacity-0 transition-opacity duration-200 absolute top-14 left-1/2 -translate-x-1/2 z-50 bg-slate-900/95 text-white text-[11px] font-bold px-3.5 py-2 rounded-full shadow-lg whitespace-nowrap max-w-[92%] truncate">
+      通知
+    </div>
+  </div>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
